@@ -39,10 +39,8 @@ button{cursor:pointer;touch-action:manipulation}
 .me .car{opacity:.7;font-size:12px}
 .me select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;border:0;padding:0}
 .av{--c:#888;--ci:#fff;position:relative;flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:var(--ci);font:900 20px/1 "Big Shoulders Display",sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-.av em{position:absolute;right:-6px;bottom:-4px;font:800 9px/1 "Big Shoulders Display",sans-serif;font-style:normal;letter-spacing:.04em;padding:2px 3px;border-radius:4px;color:#fff;box-shadow:0 0 0 1.5px #fff}
-.av.sm{width:22px;height:22px;font-size:13px;box-shadow:0 0 0 1.5px var(--panel)}.av.sm em{display:none}
+.av.sm{width:22px;height:22px;font-size:13px;box-shadow:0 0 0 1.5px var(--panel)}
 .av.q{background:rgba(255,255,255,.15);color:#fff}
-.fans{display:inline-flex;gap:3px;vertical-align:middle}
 .rows{position:relative;max-width:1000px;margin:16px auto 0;display:grid;gap:10px}
 .row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:6px 8px;margin:0 -8px;border-radius:12px}
 .row.you{background:rgba(255,255,255,.08)}
@@ -64,8 +62,6 @@ h2{font-size:32px;line-height:1.05;margin:8px 0 12px;font-weight:800}
 h3{font-size:22px;margin:22px 0 8px;font-weight:800}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.card.yours{border-color:var(--acc);box-shadow:inset 0 4px 0 var(--acc)}
-.yt{color:var(--ink);font-weight:700}
 .tw{overflow-x:auto;margin:0 -14px;padding:0 14px}
 .ghead{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:600}
 .lock{color:var(--loss)}
@@ -175,10 +171,10 @@ const PC=['#ff8a65','#6ec6ff','#d7f5c4','#e6a8ff','#ffffff'];
 /* Member profiles, matched by the name in the Players tab (not case sensitive).
    color = favorite colour (accent, avatar, standings bar); ink = text on that colour; board = header colour. */
 const PROFILES={
-  patrick:{team:'NE', color:'#7BAFD4',ink:'#0b2236',board:'#0e2a47'},
-  miri:   {team:'BAL',color:'#8a5cff',ink:'#ffffff',board:'#23124f'},
-  emo:    {team:'DET',color:'#2fc46b',ink:'#06210f',board:'#0b3a22'},
-  evan:   {team:'PHI',color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
+  patrick:{color:'#7BAFD4',ink:'#0b2236',board:'#0e2a47'},
+  miri:   {color:'#8a5cff',ink:'#ffffff',board:'#23124f'},
+  emo:    {color:'#2fc46b',ink:'#06210f',board:'#0b3a22'},
+  evan:   {color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
 const HOUSE=Object.keys(PROFILES).map(k=>k[0].toUpperCase()+k.slice(1)); // the house: added automatically
 const DEF={color:'#ffcc00',ink:'#1a1a1a',board:'#0f5132'};
 const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Rush + rec yards'];
@@ -198,10 +194,8 @@ const when=k=>{const d=new Date(k);return isNaN(d)?'':d.toLocaleString([], {week
 const pname=id=>S.players.find(p=>p.id===id)?.name||'Someone';
 const prof=id=>{const p=S.players.find(x=>x.id===id);return p&&PROFILES[String(p.name).trim().toLowerCase()]||null};
 const pcol=id=>prof(id)?.color||PC[Math.max(0,S.players.findIndex(p=>p.id===id))%PC.length];
-const fanOf=id=>{const t=prof(id)?.team;return t?team(t)[0]+' fan':''};
-function avatar(id,sm){const pr=prof(id),n=pname(id),t=pr?.team;
-  return `<span class="av${sm?' sm':''}" title="${esc(n)}${t?' · '+esc(team(t)[0])+' fan':''}" style="--c:${pcol(id)};--ci:${pr?.ink||'#10231a'}">${esc(n.trim()[0]?.toUpperCase()||'?')}${t?`<em style="background:${team(t)[1]}">${esc(t)}</em>`:''}</span>`}
-const fansIn=g=>S.players.filter(p=>{const t=prof(p.id)?.team;return t&&(t===g.home||t===g.away)});
+function avatar(id,sm){const pr=prof(id),n=pname(id);
+  return `<span class="av${sm?' sm':''}" title="${esc(n)}" style="--c:${pcol(id)};--ci:${pr?.ink||'#10231a'}">${esc(n.trim()[0]?.toUpperCase()||'?')}</span>`}
 function applyTheme(){const pr=prof(S.me)||DEF,r=document.documentElement.style;
   r.setProperty('--acc',pr.color);r.setProperty('--acc-ink',pr.ink);r.setProperty('--board',pr.board);$('#tc').content=pr.board}
 const has=v=>v!==null&&v!==undefined&&v!=='';
@@ -251,14 +245,14 @@ function renderTop(){
   $('#wk').textContent=S.status!=='ok'?'':w?`${lab} · ${S.weeks[w]?.bankroll||1000} coins each to start`:'No week set up yet';
   $('#me').innerHTML=`<option value="">Pick your name</option>`+S.players.map(p=>`<option value="${esc(p.id)}"${p.id===S.me?' selected':''}>${esc(p.name)}</option>`).join('');
   applyTheme();
-  if(S.me){$('#meAv').outerHTML=avatar(S.me).replace('<span class="av"','<span id="meAv" class="av"');$('#meName').textContent=pname(S.me);$('#meSub').textContent=fanOf(S.me)||'Playing as'}
+  if(S.me){$('#meAv').outerHTML=avatar(S.me).replace('<span class="av"','<span id="meAv" class="av"');$('#meName').textContent=pname(S.me);$('#meSub').textContent='Playing as'}
   else{$('#meAv').outerHTML='<span id="meAv" class="av q">?</span>';$('#meName').textContent='Pick your name';$('#meSub').textContent='Playing as'}
   if(!S.players.length){$('#rows').innerHTML=S.status==='ok'?`<div class="empty-b">Setting up the house…</div>`:'';return}
   const st=standings(w),max=Math.max(1,...st.map(s=>s.eq));
-  $('#rows').innerHTML=st.map((s,i)=>{const f=fanOf(s.p.id),info=s.open?`${s.risk} riding on ${s.open} open`:s.won+s.lost?`${s.won}–${s.lost} this week`:'no bets yet';
+  $('#rows').innerHTML=st.map((s,i)=>{const info=s.open?`${s.risk} riding on ${s.open} open`:s.won+s.lost?`${s.won}–${s.lost} this week`:'no bets yet';
     return `<div class="row${i===0&&s.eq>0&&st.some(x=>x.eq!==s.eq)?' lead':''}${s.p.id===S.me?' you':''}">
     <div class="rk">${i+1}</div>
-    <div class="pl">${avatar(s.p.id)}<div><div class="nm">${esc(s.p.name)}</div><small>${f?esc(f)+' · ':''}${info}</small></div></div>
+    <div class="pl">${avatar(s.p.id)}<div><div class="nm">${esc(s.p.name)}</div><small>${info}</small></div></div>
     <div class="bal">${s.cash.toLocaleString()}</div>
     <div class="bar"><i style="width:${Math.max(2,s.eq/max*100)}%;background:${pcol(s.p.id)}"></i></div></div>`}).join('');
 }
@@ -274,8 +268,7 @@ function gameCard(g){
   const L=locked(g),sp=+g.spread,tot=+g.total,noML=!g.mlAway||!g.mlHome;
   const status=g.final?`<span class="done">Final</span>`:g.void?'<span class="lock">Void</span>':L?`<span class="lock">${has(g.awayScore)?'Live':'Locked'}</span>`:'';
   const sc=s=>L&&has(s)?`<span class="sc">${esc(s)}</span>`:'';
-  const fans=fansIn(g),myT=prof(S.me)?.team,mine=myT&&(myT===g.home||myT===g.away);
-  return `<article class="card${mine?' yours':''}"><div class="ghead"><span>${esc(when(g.kickoff))}${mine?` · <span class="yt">Your ${esc(team(myT)[0])}</span>`:''}</span><span style="display:flex;gap:8px;align-items:center">${fans.length?`<span class="fans">${fans.map(p=>avatar(p.id,1)).join('')}</span>`:''}${status}</span></div>
+  return `<article class="card"><div class="ghead"><span>${esc(when(g.kickoff))}</span>${status}</div>
   <div class="gt"><span></span><span class="h">Spread</span><span class="h">Money</span><span class="h">Total</span>
   <div class="team">${chip(g.away)}<span class="tn">${esc(team(g.away)[0])}</span>${sc(g.awayScore)}</div>
   ${oddBtn('game',g.id,'spread','away',ln(-sp),'-110',L)}${oddBtn('game',g.id,'ml','away',noML?'—':odds(+g.mlAway),'win',L||noML)}${oddBtn('game',g.id,'total','over','O '+tot,'-110',L||!tot)}
@@ -285,8 +278,7 @@ function gameCard(g){
 }
 function panelGames(){
   const gs=gamesOf(wk());if(!gs.length)return`<h2>Games</h2><div class="msg">No games posted for this week yet. The Sheet loads them every Tuesday morning, or the commish can load them now from the Commish tab.</div>`;
-  const myT=prof(S.me)?.team,isMine=g=>myT&&(g.home===myT||g.away===myT);
-  const open=gs.filter(g=>!locked(g)).sort((a,b)=>isMine(b)-isMine(a)),done=gs.filter(g=>locked(g));
+  const open=gs.filter(g=>!locked(g)),done=gs.filter(g=>locked(g));
   return `<h2>${open.length?'Pick your games':'All games locked'}</h2><div class="grid">${open.map(gameCard).join('')}</div>${done.length?`<h3>Locked &amp; final</h3><div class="grid">${done.map(gameCard).join('')}</div>`:''}
   <p class="note">Lines come from ESPN (DraftKings). Spreads and totals pay −110. Bets lock at kickoff. Scores update about once an hour.</p>`;
 }
