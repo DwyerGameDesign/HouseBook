@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="tc" content="#0f5132">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="House Book">
 <title>The House Book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,53 +19,67 @@
    LAYOUT: scoreboard band on top, sticky tabs, one column of ticket cards, slip slides up from the bottom. */
 :root{color-scheme:light dark;
 --bg:light-dark(#edf1ea,#0a130e);--panel:light-dark(#ffffff,#13211a);--ink:light-dark(#10231a,#e9efe9);--mute:light-dark(#5d6e64,#94a69b);
---line:light-dark(#d6ded6,#24372c);--turf:#0f5132;--turf2:#0b3f27;--flag:#ffcc00;--win:light-dark(#0f7a43,#4fd18b);--loss:light-dark(#c2361f,#ff7a63);--btn:light-dark(#f2f5f1,#1b2c23)}
+--line:light-dark(#d6ded6,#24372c);--board:#0f5132;--acc:#ffcc00;--acc-ink:#1a1a1a;--win:light-dark(#0f7a43,#4fd18b);--loss:light-dark(#c2361f,#ff7a63);--btn:light-dark(#f2f5f1,#1b2c23)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Big Shoulders Display",Impact,sans-serif;letter-spacing:.01em}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
-.board{background:linear-gradient(180deg,var(--turf),var(--turf2));color:#f4f8f2;padding:18px max(4vw,16px) 22px;position:relative;overflow:hidden}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.board{background:linear-gradient(180deg,var(--board),color-mix(in srgb,var(--board) 72%,#000));color:#f4f8f2;padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) 20px;transition:background .4s;position:relative;overflow:hidden}
 .board::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(255,255,255,.06) calc(10% - 2px) 10%);pointer-events:none}
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;position:relative;max-width:1000px;margin:0 auto}
 .top h1{margin:0;font-size:34px;line-height:1;font-weight:900}
-.top h1 span{color:var(--flag)}
+.top h1 span{color:var(--acc)}
 .wk{font-size:15px;opacity:.85}
-.me{display:flex;align-items:center;gap:8px;font-size:14px}
-.me select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;padding:0 10px;font-size:16px}
+.me{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 14px 5px 5px;border-radius:30px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25)}
+.me .meT{display:grid;line-height:1.15}.me .meT small{font-size:12px;opacity:.75}.me .meT b{font-size:16px}
+.me .car{opacity:.7;font-size:12px}
+.me select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;border:0;padding:0}
+.av{--c:#888;--ci:#fff;position:relative;flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:var(--ci);font:900 20px/1 "Big Shoulders Display",sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.av em{position:absolute;right:-6px;bottom:-4px;font:800 9px/1 "Big Shoulders Display",sans-serif;font-style:normal;letter-spacing:.04em;padding:2px 3px;border-radius:4px;color:#fff;box-shadow:0 0 0 1.5px #fff}
+.av.sm{width:22px;height:22px;font-size:13px;box-shadow:0 0 0 1.5px var(--panel)}.av.sm em{display:none}
+.av.q{background:rgba(255,255,255,.15);color:#fff}
+.fans{display:inline-flex;gap:3px;vertical-align:middle}
 .rows{position:relative;max-width:1000px;margin:16px auto 0;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:6px 8px;margin:0 -8px;border-radius:12px}
+.row.you{background:rgba(255,255,255,.08)}
+.pl{display:flex;align-items:center;gap:12px}
 .rk{font:900 30px/1 "Big Shoulders Display",sans-serif;opacity:.55;text-align:center}
-.nm{font-weight:700;font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.nm small{font-weight:500;opacity:.75;font-size:13px}
+.nm{font-weight:700;font-size:17px;line-height:1.2}
+.pl small{display:block;font-weight:500;opacity:.78;font-size:13px;line-height:1.3}
 .bal{font:800 clamp(30px,7vw,46px)/1 "Big Shoulders Display",sans-serif;text-align:right;white-space:nowrap}
 .bar{grid-column:2/4;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;transition:width .6s ease}
-.row.lead .rk{opacity:1;color:var(--flag)}
+.row.lead .rk{opacity:1;color:var(--acc)}
 .empty-b{position:relative;max-width:1000px;margin:14px auto 0;opacity:.85}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs{display:flex;gap:4px;overflow-x:auto;max-width:1000px;margin:0 auto;padding:8px max(4vw,12px)}
 .tabs button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:transparent;font-weight:600;color:var(--mute)}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
 main{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 120px}
 h2{font-size:32px;line-height:1.05;margin:8px 0 12px;font-weight:800}
 h3{font-size:22px;margin:22px 0 8px;font-weight:800}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card.yours{border-color:var(--acc);box-shadow:inset 0 4px 0 var(--acc)}
+.yt{color:var(--ink);font-weight:700}
+.tw{overflow-x:auto;margin:0 -14px;padding:0 14px}
 .ghead{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:600}
 .lock{color:var(--loss)}
 .gt{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(64px,82px));gap:6px;align-items:center}
 .gt .h{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
-.team{display:flex;align-items:center;gap:8px;font-weight:700}
+.team{display:flex;align-items:center;gap:8px;font-weight:700;min-height:48px}
+.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{display:inline-grid;place-items:center;min-width:40px;height:26px;padding:0 5px;border-radius:6px;color:#fff;font:800 14px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em}
 .team .sc{margin-left:auto;font:800 24px/1 "Big Shoulders Display",sans-serif}
 .odd{min-height:48px;border:1px solid var(--line);background:var(--btn);border-radius:10px;padding:4px 2px;display:grid;place-items:center;line-height:1.15}
 .odd b{font-size:14px;white-space:nowrap}.odd span{font-size:12px;color:var(--mute);white-space:nowrap}
 .odd:not(:disabled):hover{border-color:var(--ink)}
 .odd:disabled{opacity:.45;cursor:not-allowed}
-.odd.mine{border:2px solid var(--flag);background:light-dark(#fff8d6,#2d2a12)}
+.odd.mine{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--panel))}
 .prop{display:grid;grid-template-columns:minmax(0,1fr) 82px 82px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .prop:first-of-type{border-top:0}
 .prop .who{font-weight:700}.prop .what{font-size:14px;color:var(--mute)}
@@ -79,7 +98,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--btn);padding:0 10px;font-size:16px;width:100%}
 .btn{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:700;background:var(--ink);color:var(--bg)}
-.btn.y{background:var(--flag);color:#1a1a1a}
+.btn.y{background:var(--acc);color:var(--acc-ink)}
 .btn.s{background:var(--btn);color:var(--ink);border:1px solid var(--line)}
 .cr{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .cr.p{grid-template-columns:minmax(0,1fr) 84px auto auto}
@@ -96,10 +115,29 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;bac
 .towin{display:flex;justify-content:space-between;margin:10px 0 14px;font-size:15px}
 .towin b{font:800 24px/1 "Big Shoulders Display",sans-serif;color:var(--win)}
 .err{color:var(--loss);font-size:14px;min-height:20px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .msg{padding:14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
-@media(max-width:600px){.gt{grid-template-columns:minmax(0,1fr) repeat(3,64px)}.prop{grid-template-columns:minmax(0,1fr) 70px 70px}.cr{grid-template-columns:minmax(0,1fr) 54px 54px auto}.top h1{font-size:28px}}
+@media(max-width:700px){
+  /* phone: tab bar moves to the bottom, within thumb reach */
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .tabs{gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));overflow:visible}
+  .tabs button{flex:1 1 0;padding:0 2px;font-size:14px;min-height:46px;border-radius:12px}
+  main{padding:14px 16px calc(110px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+  .top{gap:12px}.top h1{font-size:28px}.wk{font-size:14px}
+  .me{width:100%}.me .car{margin-left:auto}
+  .rows{gap:2px;margin-top:12px}.bal{font-size:32px}.rk{font-size:24px}
+  h2{font-size:28px}
+  .grid{gap:10px}
+  .card{padding:10px 12px}
+  .gt{grid-template-columns:minmax(0,1fr) repeat(3,62px);gap:5px}
+  .prop{grid-template-columns:minmax(0,1fr) 66px 66px}
+  .cr{grid-template-columns:minmax(0,1fr) 54px 54px auto}
+  .f{grid-template-columns:1fr 1fr}.f .btn{grid-column:1/-1}
+  .slip{border-radius:20px 20px 0 0}
+}
+@media(max-width:360px){.gt .tn{display:none}.chip{min-width:44px;height:28px;font-size:15px}.team .sc{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -107,7 +145,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;bac
 <header class="board">
   <div class="top">
     <div><h1>The House <span>Book</span></h1><div class="wk" id="wk">Loading the board…</div></div>
-    <div class="me"><label for="me" style="color:#fff;opacity:.85">Playing as</label><select id="me"></select></div>
+    <div class="me"><span id="meAv" class="av q">?</span><div class="meT"><small id="meSub">Playing as</small><b id="meName">Pick your name</b></div><span class="car" aria-hidden="true">▼</span><select id="me" aria-label="Playing as"></select></div>
   </div>
   <div class="rows" id="rows"></div>
 </header>
@@ -133,7 +171,15 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwvzcYzNKC8CYI4iD9J0syS
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const T={ARI:['Cardinals','#97233F'],ATL:['Falcons','#A71930'],BAL:['Ravens','#241773'],BUF:['Bills','#00338D'],CAR:['Panthers','#0085CA'],CHI:['Bears','#0B162A'],CIN:['Bengals','#FB4F14'],CLE:['Browns','#311D00'],DAL:['Cowboys','#041E42'],DEN:['Broncos','#FB4F14'],DET:['Lions','#0076B6'],GB:['Packers','#203731'],HOU:['Texans','#03202F'],IND:['Colts','#002C5F'],JAX:['Jaguars','#006778'],KC:['Chiefs','#E31837'],LV:['Raiders','#000000'],LAC:['Chargers','#0080C6'],LAR:['Rams','#003594'],MIA:['Dolphins','#008E97'],MIN:['Vikings','#4F2683'],NE:['Patriots','#002244'],NO:['Saints','#101820'],NYG:['Giants','#0B2265'],NYJ:['Jets','#125740'],PHI:['Eagles','#004C54'],PIT:['Steelers','#101820'],SF:['49ers','#AA0000'],SEA:['Seahawks','#002244'],TB:['Buccaneers','#D50A0A'],TEN:['Titans','#4B92DB'],WSH:['Commanders','#5A1414']};
-const PC=['#ffcc00','#ff8a65','#6ec6ff','#d7f5c4','#e6a8ff','#ffffff'];
+const PC=['#ff8a65','#6ec6ff','#d7f5c4','#e6a8ff','#ffffff'];
+/* Member profiles, matched by the name in the Players tab (not case sensitive).
+   color = favorite colour (accent, avatar, standings bar); ink = text on that colour; board = header colour. */
+const PROFILES={
+  patrick:{team:'NE', color:'#7BAFD4',ink:'#0b2236',board:'#0e2a47'},
+  miri:   {team:'BAL',color:'#8a5cff',ink:'#ffffff',board:'#23124f'},
+  emo:    {team:'DET',color:'#2fc46b',ink:'#06210f',board:'#0b3a22'},
+  evan:   {team:'PHI',color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
+const DEF={color:'#ffcc00',ink:'#1a1a1a',board:'#0f5132'};
 const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Rush + rec yards'];
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const S={games:[],props:[],bets:[],players:[],weeks:{},week:'',me:LS.get('hb-me')||null,pin:LS.get('hb-pin'),cpin:LS.get('hb-cpin'),commish:false,tab:'games',status:'loading',slip:null,deferred:false,busy:false};
@@ -149,7 +195,14 @@ const gameById=id=>S.games.find(g=>g.id===id);
 const locked=g=>!g||g.final||g.void||Date.now()>=Date.parse(g.kickoff);
 const when=k=>{const d=new Date(k);return isNaN(d)?'':d.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})};
 const pname=id=>S.players.find(p=>p.id===id)?.name||'Someone';
-const pcol=id=>PC[Math.max(0,S.players.findIndex(p=>p.id===id))%PC.length];
+const prof=id=>{const p=S.players.find(x=>x.id===id);return p&&PROFILES[String(p.name).trim().toLowerCase()]||null};
+const pcol=id=>prof(id)?.color||PC[Math.max(0,S.players.findIndex(p=>p.id===id))%PC.length];
+const fanOf=id=>{const t=prof(id)?.team;return t?team(t)[0]+' fan':''};
+function avatar(id,sm){const pr=prof(id),n=pname(id),t=pr?.team;
+  return `<span class="av${sm?' sm':''}" title="${esc(n)}${t?' · '+esc(team(t)[0])+' fan':''}" style="--c:${pcol(id)};--ci:${pr?.ink||'#10231a'}">${esc(n.trim()[0]?.toUpperCase()||'?')}${t?`<em style="background:${team(t)[1]}">${esc(t)}</em>`:''}</span>`}
+const fansIn=g=>S.players.filter(p=>{const t=prof(p.id)?.team;return t&&(t===g.home||t===g.away)});
+function applyTheme(){const pr=prof(S.me)||DEF,r=document.documentElement.style;
+  r.setProperty('--acc',pr.color);r.setProperty('--acc-ink',pr.ink);r.setProperty('--board',pr.board);$('#tc').content=pr.board}
 const has=v=>v!==null&&v!==undefined&&v!=='';
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2800)}
 
@@ -195,13 +248,17 @@ function renderTop(){
   const w=wk(),lab=S.weeks[w]?.label||'';
   $('#wk').textContent=S.status!=='ok'?'':w?`${lab} · ${S.weeks[w]?.bankroll||1000} coins each to start`:'No week set up yet';
   $('#me').innerHTML=`<option value="">Pick your name</option>`+S.players.map(p=>`<option value="${esc(p.id)}"${p.id===S.me?' selected':''}>${esc(p.name)}</option>`).join('');
+  applyTheme();
+  if(S.me){$('#meAv').outerHTML=avatar(S.me).replace('<span class="av"','<span id="meAv" class="av"');$('#meName').textContent=pname(S.me);$('#meSub').textContent=fanOf(S.me)||'Playing as'}
+  else{$('#meAv').outerHTML='<span id="meAv" class="av q">?</span>';$('#meName').textContent='Pick your name';$('#meSub').textContent='Playing as'}
   if(!S.players.length){$('#rows').innerHTML=S.status==='ok'?`<div class="empty-b">Add your players below to light up the board.</div>`:'';return}
   const st=standings(w),max=Math.max(1,...st.map(s=>s.eq));
-  $('#rows').innerHTML=st.map((s,i)=>`<div class="row${i===0&&s.eq>0&&st.some(x=>x.eq!==s.eq)?' lead':''}">
+  $('#rows').innerHTML=st.map((s,i)=>{const f=fanOf(s.p.id),info=s.open?`${s.risk} riding on ${s.open} open`:s.won+s.lost?`${s.won}–${s.lost} this week`:'no bets yet';
+    return `<div class="row${i===0&&s.eq>0&&st.some(x=>x.eq!==s.eq)?' lead':''}${s.p.id===S.me?' you':''}">
     <div class="rk">${i+1}</div>
-    <div class="nm">${esc(s.p.name)}<small>${s.open?`${s.risk} riding on ${s.open} open`:s.won+s.lost?`${s.won}–${s.lost} this week`:'no bets yet'}</small></div>
+    <div class="pl">${avatar(s.p.id)}<div><div class="nm">${esc(s.p.name)}</div><small>${f?esc(f)+' · ':''}${info}</small></div></div>
     <div class="bal">${s.cash.toLocaleString()}</div>
-    <div class="bar"><i style="width:${Math.max(2,s.eq/max*100)}%;background:${pcol(s.p.id)}"></i></div></div>`).join('');
+    <div class="bar"><i style="width:${Math.max(2,s.eq/max*100)}%;background:${pcol(s.p.id)}"></i></div></div>`}).join('');
 }
 function renderTabs(){
   const tabs=[['games','Games'],['props','Props'],['bets','Bets'],['season','Season'],['commish','Commish']];
@@ -215,17 +272,19 @@ function gameCard(g){
   const L=locked(g),sp=+g.spread,tot=+g.total,noML=!g.mlAway||!g.mlHome;
   const status=g.final?`<span class="done">Final</span>`:g.void?'<span class="lock">Void</span>':L?`<span class="lock">${has(g.awayScore)?'Live':'Locked'}</span>`:'';
   const sc=s=>L&&has(s)?`<span class="sc">${esc(s)}</span>`:'';
-  return `<article class="card"><div class="ghead"><span>${esc(when(g.kickoff))}</span>${status}</div>
+  const fans=fansIn(g),myT=prof(S.me)?.team,mine=myT&&(myT===g.home||myT===g.away);
+  return `<article class="card${mine?' yours':''}"><div class="ghead"><span>${esc(when(g.kickoff))}${mine?` · <span class="yt">Your ${esc(team(myT)[0])}</span>`:''}</span><span style="display:flex;gap:8px;align-items:center">${fans.length?`<span class="fans">${fans.map(p=>avatar(p.id,1)).join('')}</span>`:''}${status}</span></div>
   <div class="gt"><span></span><span class="h">Spread</span><span class="h">Money</span><span class="h">Total</span>
-  <div class="team">${chip(g.away)}${esc(team(g.away)[0])}${sc(g.awayScore)}</div>
+  <div class="team">${chip(g.away)}<span class="tn">${esc(team(g.away)[0])}</span>${sc(g.awayScore)}</div>
   ${oddBtn('game',g.id,'spread','away',ln(-sp),'-110',L)}${oddBtn('game',g.id,'ml','away',noML?'—':odds(+g.mlAway),'win',L||noML)}${oddBtn('game',g.id,'total','over','O '+tot,'-110',L||!tot)}
-  <div class="team">${chip(g.home)}${esc(team(g.home)[0])}${sc(g.homeScore)}</div>
+  <div class="team">${chip(g.home)}<span class="tn">${esc(team(g.home)[0])}</span>${sc(g.homeScore)}</div>
   ${oddBtn('game',g.id,'spread','home',ln(sp),'-110',L)}${oddBtn('game',g.id,'ml','home',noML?'—':odds(+g.mlHome),'win',L||noML)}${oddBtn('game',g.id,'total','under','U '+tot,'-110',L||!tot)}
   </div></article>`;
 }
 function panelGames(){
   const gs=gamesOf(wk());if(!gs.length)return`<h2>Games</h2><div class="msg">No games posted for this week yet. The Sheet loads them every Tuesday morning, or the commish can load them now from the Commish tab.</div>`;
-  const open=gs.filter(g=>!locked(g)),done=gs.filter(g=>locked(g));
+  const myT=prof(S.me)?.team,isMine=g=>myT&&(g.home===myT||g.away===myT);
+  const open=gs.filter(g=>!locked(g)).sort((a,b)=>isMine(b)-isMine(a)),done=gs.filter(g=>locked(g));
   return `<h2>${open.length?'Pick your games':'All games locked'}</h2><div class="grid">${open.map(gameCard).join('')}</div>${done.length?`<h3>Locked &amp; final</h3><div class="grid">${done.map(gameCard).join('')}</div>`:''}
   <p class="note">Lines come from ESPN (DraftKings). Spreads and totals pay −110. Bets lock at kickoff. Scores update about once an hour.</p>`;
 }
@@ -240,7 +299,7 @@ function betLine(b,showName){
   const r=grade(b),g=b.kind==='prop'?gameById(S.props.find(p=>p.id===b.ref)?.game):gameById(b.ref);
   const res=r==='win'?`+${R(win(b.stake,b.odds))}`:r==='loss'?`−${b.stake}`:r==='push'?'Push':'Open';
   const can=r==='pending'&&!locked(g)&&b.player===S.me;
-  return `<div class="bet"><div><div class="pk">${showName?`<span style="color:${pcol(b.player)};filter:brightness(.8)">●</span> ${esc(pname(b.player))}: `:''}${esc(b.label)}</div><div class="meta">${b.stake} at ${odds(b.odds)} · to win ${R(win(b.stake,b.odds))}</div></div>
+  return `<div class="bet"><div><div class="pk">${showName?`${avatar(b.player,1)} ${esc(pname(b.player))}: `:''}${esc(b.label)}</div><div class="meta">${b.stake} at ${odds(b.odds)} · to win ${R(win(b.stake,b.odds))}</div></div>
   <div><div class="st ${r}">${res}</div>${can?`<button class="lnk" data-act="cancel" data-id="${esc(b.id)}">Cancel</button>`:''}</div></div>`;
 }
 function panelBets(){
@@ -257,8 +316,8 @@ function panelSeason(){
     const done=weekDone(w)&&any,top=st[0];if(done&&top&&st.filter(x=>x.eq===top.eq).length===1)tally[top.p.id].w++;
     return `<tr><td>${esc(S.weeks[w].label||w)}</td><td>${any&&top?(done?`🏆 ${esc(top.p.name)}`:`${esc(top.p.name)} leading`):'—'}</td><td class="n">${any&&top?top.eq.toLocaleString():''}</td></tr>`}).reverse().join('');
   const order=S.players.slice().sort((a,b)=>tally[b.id].w-tally[a.id].w||tally[b.id].net-tally[a.id].net);
-  return `<h2>Season race</h2><div class="card"><table><thead><tr><th>Player</th><th class="n">Weeks won</th><th class="n">Net coins</th><th class="n">Record</th></tr></thead><tbody>
-  ${order.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td class="n">${tally[p.id].w}</td><td class="n">${tally[p.id].net>0?'+':''}${R(tally[p.id].net).toLocaleString()}</td><td class="n">${tally[p.id].won}–${tally[p.id].lost}</td></tr>`).join('')}</tbody></table></div>
+  return `<h2>Season race</h2><div class="card"><div class="tw"><table><thead><tr><th>Player</th><th class="n">Weeks won</th><th class="n">Net coins</th><th class="n">Record</th></tr></thead><tbody>
+  ${order.map(p=>`<tr><td><span style="display:inline-flex;gap:8px;align-items:center">${avatar(p.id,1)}<b>${esc(p.name)}</b></span></td><td class="n">${tally[p.id].w}</td><td class="n">${tally[p.id].net>0?'+':''}${R(tally[p.id].net).toLocaleString()}</td><td class="n">${tally[p.id].won}–${tally[p.id].lost}</td></tr>`).join('')}</tbody></table></div></div>
   <h3>Week by week</h3><div class="card"><table><thead><tr><th>Week</th><th>Winner</th><th class="n">Coins</th></tr></thead><tbody>${rows||'<tr><td colspan="3">No weeks yet</td></tr>'}</tbody></table></div>
   <p class="note">Everyone resets to the starting bankroll each week. Most coins once the week's games are final wins the week.</p>`;
 }
@@ -348,7 +407,7 @@ $('#me').addEventListener('change',e=>{S.me=e.target.value||null;LS.set('hb-me',
 const val=id=>$('#'+id)?.value?.trim()??'';
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
-  if(a==='tab'){S.tab=b.dataset.tab;render();if(S.tab==='commish'&&S.cpin&&!S.commish)api('commishCheck').then(ok=>{if(ok){S.commish=true;render()}});window.scrollTo({top:$('nav').offsetTop,behavior:'smooth'})}
+  if(a==='tab'){S.tab=b.dataset.tab;render();if(S.tab==='commish'&&S.cpin&&!S.commish)api('commishCheck').then(ok=>{if(ok){S.commish=true;render()}});{const y=$('#panel').offsetTop-(matchMedia('(max-width:700px)').matches?0:$('nav').offsetHeight);if(scrollY>y)window.scrollTo({top:y,behavior:'smooth'})}}
   else if(a==='pick')slipOpen(b.dataset);
   else if(a==='close')slipClose();
   else if(a==='chip'){$('#sStake').value=b.dataset.v;$('#sStake').dispatchEvent(new Event('input'))}
