@@ -45,7 +45,7 @@ Once it's set up, it runs itself:
 
 ## Part 3: First run
 
-1. Open the site and type in your 4 players.
+1. Open the site. Patrick, Miri, Emo and Evan are added to the board automatically.
 2. Each person opens the link on their phone and picks their name at the top. Their phone remembers it.
 3. Tip: tell everyone to add the page to their home screen (**Share → Add to Home Screen**) so it works like an app.
 

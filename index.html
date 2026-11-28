@@ -179,6 +179,7 @@ const PROFILES={
   miri:   {team:'BAL',color:'#8a5cff',ink:'#ffffff',board:'#23124f'},
   emo:    {team:'DET',color:'#2fc46b',ink:'#06210f',board:'#0b3a22'},
   evan:   {team:'PHI',color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
+const HOUSE=Object.keys(PROFILES).map(k=>k[0].toUpperCase()+k.slice(1)); // the house: added automatically
 const DEF={color:'#ffcc00',ink:'#1a1a1a',board:'#0f5132'};
 const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Rush + rec yards'];
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -208,7 +209,8 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');c
 
 /* ---------- talking to the Google Sheet ---------- */
 function load(st){S.games=st.games||[];S.props=st.props||[];S.bets=st.bets||[];S.players=st.players||[];S.weeks={};(st.weeks||[]).forEach(w=>S.weeks[w.key]=w);S.week=st.week||'';
-  if(S.me&&!S.players.some(p=>p.id===S.me))S.me=null;S.status='ok';render()}
+  if(S.me&&!S.players.some(p=>p.id===S.me))S.me=null;S.status='ok';render();
+  if(!S.players.length&&!S.seeded){S.seeded=true;setTimeout(()=>api('addPlayers',{names:HOUSE}),0)}}
 async function refresh(){
   if(!/^https:\/\/script\.google/.test(API_URL)){S.status='config';render();return}
   try{const r=await fetch(API_URL+'?pin='+encodeURIComponent(S.pin));const j=await r.json();
@@ -251,7 +253,7 @@ function renderTop(){
   applyTheme();
   if(S.me){$('#meAv').outerHTML=avatar(S.me).replace('<span class="av"','<span id="meAv" class="av"');$('#meName').textContent=pname(S.me);$('#meSub').textContent=fanOf(S.me)||'Playing as'}
   else{$('#meAv').outerHTML='<span id="meAv" class="av q">?</span>';$('#meName').textContent='Pick your name';$('#meSub').textContent='Playing as'}
-  if(!S.players.length){$('#rows').innerHTML=S.status==='ok'?`<div class="empty-b">Add your players below to light up the board.</div>`:'';return}
+  if(!S.players.length){$('#rows').innerHTML=S.status==='ok'?`<div class="empty-b">Setting up the house…</div>`:'';return}
   const st=standings(w),max=Math.max(1,...st.map(s=>s.eq));
   $('#rows').innerHTML=st.map((s,i)=>{const f=fanOf(s.p.id),info=s.open?`${s.risk} riding on ${s.open} open`:s.won+s.lost?`${s.won}–${s.lost} this week`:'no bets yet';
     return `<div class="row${i===0&&s.eq>0&&st.some(x=>x.eq!==s.eq)?' lead':''}${s.p.id===S.me?' you':''}">
@@ -356,8 +358,7 @@ function panelCommish(){
     <div class="f" style="margin-top:8px"><label>New player<input id="npl" placeholder="Name"></label><button class="btn s" data-act="addPlayer">Add</button></div></div>`;
 }
 function panelSetup(){
-  return `<h2>Who’s playing?</h2><div class="card"><p style="margin-top:0">Add everyone in the house. Each player gets the same bankroll every week.</p>
-  <div class="f">${[1,2,3,4].map(i=>`<label>Player ${i}<input id="su-${i}" placeholder="Name"></label>`).join('')}<button class="btn y" data-act="setup">Let’s go</button></div></div>`;
+  return `<div class="msg">Adding ${esc(HOUSE.join(', '))} to the board…</div>`;
 }
 function renderPanel(){
   const a=document.activeElement;if(a&&$('#panel').contains(a)&&/INPUT|SELECT/.test(a.tagName)){S.deferred=true;return}
@@ -414,7 +415,6 @@ document.addEventListener('click',async e=>{
   else if(a==='pin'){S.pin=val('fp');LS.set('hb-pin',S.pin);S.status='loading';render();refresh()}
   else if(a==='cpin'){S.cpin=val('cp');LS.set('hb-cpin',S.cpin);if(await api('commishCheck')){S.commish=true;render();toast('Commish desk unlocked')}}
   else if(a==='cancel'){if(await api('cancelBet',{id}))toast('Bet cancelled')}
-  else if(a==='setup'){const names=[1,2,3,4].map(i=>val('su-'+i)).filter(Boolean);if(!names.length)return toast('Add at least one name');if(await api('addPlayers',{names}))toast('Players added. Pick your name up top.')}
   else if(a==='addPlayer'){const n=val('npl');if(n)await api('addPlayers',{names:[n]})}
   else if(['delPlayer','delProp','delGame'].includes(a))await api(a,{id});
   else if(a==='final'){if(await api('final',{id,awayScore:val('as-'+id),homeScore:val('hs-'+id)}))toast('Final saved. Bets settled.')}

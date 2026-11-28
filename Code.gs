@@ -219,8 +219,10 @@ function handle(b, s) {
 
     case 'addPlayers': {
       const existing = rows('Players');
-      (b.names || []).map(n => String(n).trim().slice(0, 24)).filter(Boolean).forEach((n, i) =>
-        insert('Players', { id: uid('u'), name: n, order: existing.length + i }));
+      const taken = existing.map(p => String(p.name).trim().toLowerCase());
+      (b.names || []).map(n => String(n).trim().slice(0, 24)).filter(Boolean)
+        .filter(n => taken.indexOf(n.toLowerCase()) < 0 && taken.push(n.toLowerCase()))
+        .forEach((n, i) => insert('Players', { id: uid('u'), name: n, order: existing.length + i }));
       return null;
     }
 
