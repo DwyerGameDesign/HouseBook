@@ -102,8 +102,8 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;bac
 .note{font-size:13px;color:var(--mute);margin-top:18px}
 .done{color:var(--win);font-weight:700;font-size:13px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
-.slip{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--panel);border-radius:18px 18px 0 0;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
-.open .scrim{display:block}.open .slip{transform:none}
+.slip{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--panel);border-radius:18px 18px 0 0;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+.open .scrim{display:block}.open .slip{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
 .slip .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .slip .t b{font:800 26px/1.1 "Big Shoulders Display",sans-serif}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
