@@ -211,7 +211,7 @@ const PROFILES={
   evan:   {color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
 const HOUSE=Object.keys(PROFILES).map(k=>k[0].toUpperCase()+k.slice(1)); // the house: added automatically
 const DEF={color:'#ffcc00',ink:'#1a1a1a',board:'#0f5132'};
-const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Rush + rec yards'];
+const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Touchdowns','Rush + rec yards'];
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const S={games:[],props:[],bets:[],players:[],weeks:{},week:'',me:LS.get('hb-me')||null,pin:LS.get('hb-pin'),cpin:LS.get('hb-cpin'),commish:false,tab:'games',status:'loading',slip:null,deferred:false,busy:false};
 const odds=o=>o>0?'+'+o:String(o);

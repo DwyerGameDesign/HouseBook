@@ -26,7 +26,7 @@ const TABS = {
 };
 const NUM = ['order', 'bankroll', 'spread', 'total', 'mlAway', 'mlHome', 'awayScore', 'homeScore', 'line', 'actual', 'odds', 'stake', 'at'];
 const BOOL = ['final', 'void'];
-const STATS = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Receptions', 'Passing TDs', 'Rush + rec yards'];
+const STATS = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Receptions', 'Passing TDs', 'Touchdowns', 'Rush + rec yards'];
 const SLEEPER_TEAM_FIX = { WAS: 'WSH', JAC: 'JAX', LA: 'LAR' };
 // site.api.espn.com returns 403 to Google Apps Script; the site.web.api host serves the same data.
 const ESPN = 'https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/';
@@ -408,40 +408,95 @@ function loadWeek() {
   try { generateProps(year, type, n, key); } catch (err) { console.log('Props skipped: ' + err); }
 }
 
+// Sleeper injury statuses for players who won't play (or very likely won't).
+const OUT_STATUSES = ['Out', 'Doubtful', 'IR', 'PUP', 'NA', 'Sus', 'COV', 'DNR'];
+// When picking a NEW prop we also skip Questionable players, so props go to players who are expected to suit up.
+const SKIP_NEW = OUT_STATUSES.concat(['Questionable']);
+
+// The auto prop slots per team: which stat, which positions, how to read the projection, and the minimum projection.
+// `line` (optional) fixes the line instead of using the projection, e.g. 0.5 TDs = "will he score?".
+const PROP_SLOTS = [
+  { stat: 'Passing yards', pos: ['QB'], val: s => s.pass_yd, min: 170 },
+  { stat: 'Passing TDs', pos: ['QB'], val: s => s.pass_td, min: 1 },
+  { stat: 'Rushing yards', pos: ['RB'], val: s => s.rush_yd, min: 45 },
+  { stat: 'Receiving yards', pos: ['WR', 'TE'], val: s => s.rec_yd, min: 55 },
+  { stat: 'Receptions', pos: ['WR', 'TE'], val: s => s.rec, min: 3.5 },
+  { stat: 'Touchdowns', pos: ['RB', 'WR', 'TE'], val: s => (s.rush_td || 0) + (s.rec_td || 0), min: 0.35, line: 0.5 }
+];
+
+/** Sleeper projections for a week, with each player's injury status. */
+function sleeperProjections(year, type, n) {
+  const st = type === 3 ? 'post' : 'regular';
+  const url = 'https://api.sleeper.app/projections/nfl/' + year + '/' + n + '?season_type=' + st +
+    '&position%5B%5D=QB&position%5B%5D=RB&position%5B%5D=WR&position%5B%5D=TE&order_by=pts_ppr';
+  return getJson(url).map(r => {
+    const p = r.player || {};
+    return {
+      name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(),
+      pos: p.position || '',
+      team: SLEEPER_TEAM_FIX[r.team] || r.team,
+      inj: p.injury_status || '',
+      s: r.stats || {}
+    };
+  }).filter(r => r.name && r.team);
+}
+
+/** The best healthy player for a team's prop slot, skipping anyone named in `skip`. */
+function pickForSlot(proj, team, slot, skip) {
+  return proj.filter(r => r.team === team && slot.pos.indexOf(r.pos) >= 0 && SKIP_NEW.indexOf(r.inj) < 0 &&
+      (slot.val(r.s) || 0) >= slot.min && (!skip || skip.indexOf(norm(r.name)) < 0))
+    .sort((a, b) => (slot.val(b.s) || 0) - (slot.val(a.s) || 0))[0];
+}
+
+function propLine(slot, r) { return slot.line !== undefined ? slot.line : Math.floor(slot.val(r.s) || 0) + 0.5; }
+
 /** Create a few props per game from Sleeper projections (only for games not started and with no props yet). */
 function generateProps(year, type, n, key) {
   const games = rows('Games').filter(g => g.week === key && !isLocked(g));
   const have = rows('Props');
   const todo = games.filter(g => !have.some(p => p.game === g.id));
   if (!todo.length) return;
-  const st = type === 3 ? 'post' : 'regular';
-  const url = 'https://api.sleeper.app/projections/nfl/' + year + '/' + n + '?season_type=' + st +
-    '&position%5B%5D=QB&position%5B%5D=RB&position%5B%5D=WR&position%5B%5D=TE&order_by=pts_ppr';
-  const proj = getJson(url).map(r => {
-    const p = r.player || {};
-    return {
-      name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(),
-      pos: p.position || '',
-      team: SLEEPER_TEAM_FIX[r.team] || r.team,
-      s: r.stats || {}
-    };
-  }).filter(r => r.name && r.team);
-
-  const pick = (team, filter, stat, min) => proj.filter(r => r.team === team && filter(r) && (r.s[stat] || 0) >= min)
-    .sort((a, b) => (b.s[stat] || 0) - (a.s[stat] || 0));
-  const line = v => Math.floor(v) + 0.5;
+  const proj = sleeperProjections(year, type, n);
 
   todo.forEach(g => {
-    const out = [];
-    [g.away, g.home].forEach(t => {
-      const qb = pick(t, r => r.pos === 'QB', 'pass_yd', 170)[0];
-      if (qb) out.push([qb.name, t, 'Passing yards', line(qb.s.pass_yd)]);
-      const rb = pick(t, r => r.pos === 'RB', 'rush_yd', 45)[0];
-      if (rb) out.push([rb.name, t, 'Rushing yards', line(rb.s.rush_yd)]);
-      const wr = pick(t, r => r.pos === 'WR' || r.pos === 'TE', 'rec_yd', 55)[0];
-      if (wr) out.push([wr.name, t, 'Receiving yards', line(wr.s.rec_yd)]);
-    });
-    out.forEach(o => insert('Props', { id: uid('p'), week: key, game: g.id, player: o[0], team: o[1], stat: o[2], line: o[3], actual: null }));
+    [g.away, g.home].forEach(t => PROP_SLOTS.forEach(slot => {
+      const r = pickForSlot(proj, t, slot);
+      if (r) insert('Props', { id: uid('p'), week: key, game: g.id, player: r.name, team: t, stat: slot.stat, line: propLine(slot, r), actual: null });
+    }));
+  });
+}
+
+/**
+ * Hourly: pull props for players who are now Out / Doubtful / IR etc. (only for games that haven't kicked off).
+ * A prop nobody bet on is deleted; one with bets is voided so everyone gets their coins back.
+ * Auto slots (QB pass, RB rush, WR/TE rec) are refilled with the next healthy player on that team.
+ */
+function pullInjuredProps() {
+  const key = settings().week;
+  const m = String(key || '').match(/^(\d{4})-(week|post)-(\d+)$/);
+  if (!m) return;
+  const games = rows('Games').filter(g => g.week === key && !isLocked(g));
+  if (!games.length) return;
+  const props = rows('Props').filter(p => p.week === key && games.some(g => g.id === p.game));
+  if (!props.length) return;
+  const proj = sleeperProjections(Number(m[1]), m[2] === 'post' ? 3 : 2, Number(m[3]));
+  const bets = rows('Bets');
+
+  props.filter(p => !p.void && p.actual === null).forEach(p => {
+    const r = proj.find(x => x.team === p.team && norm(x.name) === norm(p.player));
+    if (!r || OUT_STATUSES.indexOf(r.inj) < 0) return;
+
+    if (bets.some(b => b.ref === p.id)) update('Props', p.id, { void: true });
+    else remove('Props', p.id);
+    console.log('Pulled prop: ' + p.player + ' (' + r.inj + ') ' + p.stat);
+
+    const slot = PROP_SLOTS.find(s => s.stat === p.stat);
+    if (!slot) return; // a custom prop the commish added: just pull it
+    const live = rows('Props').filter(x => x.game === p.game && x.team === p.team && x.stat === p.stat && !x.void);
+    if (live.length) return; // that slot is already covered
+    const used = rows('Props').filter(x => x.game === p.game && x.stat === p.stat).map(x => norm(x.player));
+    const next = pickForSlot(proj, p.team, slot, used);
+    if (next) insert('Props', { id: uid('p'), week: key, game: p.game, player: next.name, team: p.team, stat: slot.stat, line: propLine(slot, next), actual: null });
   });
 }
 
@@ -472,6 +527,7 @@ function syncScores() {
       if (Object.keys(patch).length) update('Games', g.id, patch);
     }
   });
+  try { pullInjuredProps(); } catch (err) { console.log('Injury check skipped: ' + err); }
   settleProps();
 }
 
@@ -514,12 +570,16 @@ function settleProps() {
         const r = val('rushing', 'YDS'), c = val('receiving', 'YDS');
         v = (r === null && c === null) ? null : (r || 0) + (c || 0); break;
       }
+      case 'Touchdowns': {
+        const r = val('rushing', 'TD'), c = val('receiving', 'TD');
+        v = (r === null && c === null) ? null : (r || 0) + (c || 0); break;
+      }
     }
     if (v === null || v === undefined || isNaN(v)) {
       // Not in the box score. If they appear nowhere, they didn't play: void (stake returned).
       const appears = JSON.stringify(sum.boxscore.players).toLowerCase().indexOf(norm(p.player).split(' ').pop()) >= 0;
       if (!appears) update('Props', p.id, { void: true });
-      else if (['Rushing yards', 'Receiving yards', 'Receptions', 'Passing yards', 'Passing TDs'].indexOf(p.stat) >= 0) update('Props', p.id, { actual: 0 });
+      else if (STATS.indexOf(p.stat) >= 0) update('Props', p.id, { actual: 0 }); // played but no stat line: 0
       return;
     }
     update('Props', p.id, { actual: v });
