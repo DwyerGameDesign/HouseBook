@@ -26,7 +26,9 @@ const TABS = {
 };
 const NUM = ['order', 'bankroll', 'spread', 'total', 'mlAway', 'mlHome', 'awayScore', 'homeScore', 'line', 'actual', 'odds', 'stake', 'at'];
 const BOOL = ['final', 'void'];
-const STATS = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Receptions', 'Passing TDs', 'Touchdowns', 'Rush + rec yards'];
+const STATS = ['Passing yards', 'Rushing yards', 'Receiving yards', 'Receptions', 'Rush + rec yards'];
+// No longer offered: no new props or bets, but bets already placed still settle.
+const RETIRED_STATS = ['Touchdowns', 'Passing TDs'];
 const SLEEPER_TEAM_FIX = { WAS: 'WSH', JAC: 'JAX', LA: 'LAR' };
 // site.api.espn.com returns 403 to Google Apps Script; the site.web.api host serves the same data.
 const ESPN = 'https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/';
@@ -234,7 +236,7 @@ function handle(b, s) {
       let g, odds = -110, line, label;
       if (b.kind === 'prop') {
         const p = props.find(x => x.id === b.ref);
-        if (!p || p.void || p.actual !== null) return 'That prop is closed';
+        if (!p || p.void || p.actual !== null || RETIRED_STATS.indexOf(p.stat) >= 0) return 'That prop is closed';
         if (['over', 'under'].indexOf(b.pick) < 0) return 'Bad pick';
         g = games.find(x => x.id === p.game);
         line = p.line;
@@ -414,14 +416,11 @@ const OUT_STATUSES = ['Out', 'Doubtful', 'IR', 'PUP', 'NA', 'Sus', 'COV', 'DNR']
 const SKIP_NEW = OUT_STATUSES.concat(['Questionable']);
 
 // The auto prop slots per team: which stat, which positions, how to read the projection, and the minimum projection.
-// `line` (optional) fixes the line instead of using the projection, e.g. 0.5 TDs = "will he score?".
 const PROP_SLOTS = [
   { stat: 'Passing yards', pos: ['QB'], val: s => s.pass_yd, min: 170 },
-  { stat: 'Passing TDs', pos: ['QB'], val: s => s.pass_td, min: 1 },
   { stat: 'Rushing yards', pos: ['RB'], val: s => s.rush_yd, min: 45 },
   { stat: 'Receiving yards', pos: ['WR', 'TE'], val: s => s.rec_yd, min: 55 },
-  { stat: 'Receptions', pos: ['WR', 'TE'], val: s => s.rec, min: 3.5 },
-  { stat: 'Touchdowns', pos: ['RB', 'WR', 'TE'], val: s => (s.rush_td || 0) + (s.rec_td || 0), min: 0.35, line: 0.5 }
+  { stat: 'Receptions', pos: ['WR', 'TE'], val: s => s.rec, min: 3.5 }
 ];
 
 /** Sleeper projections for a week, with each player's injury status. */
@@ -448,7 +447,7 @@ function pickForSlot(proj, team, slot, skip) {
     .sort((a, b) => (slot.val(b.s) || 0) - (slot.val(a.s) || 0))[0];
 }
 
-function propLine(slot, r) { return slot.line !== undefined ? slot.line : Math.floor(slot.val(r.s) || 0) + 0.5; }
+function propLine(slot, r) { return Math.floor(slot.val(r.s) || 0) + 0.5; }
 
 /** Create a few props per game from Sleeper projections (only for games not started and with no props yet). */
 function generateProps(year, type, n, key) {
@@ -579,7 +578,7 @@ function settleProps() {
       // Not in the box score. If they appear nowhere, they didn't play: void (stake returned).
       const appears = JSON.stringify(sum.boxscore.players).toLowerCase().indexOf(norm(p.player).split(' ').pop()) >= 0;
       if (!appears) update('Props', p.id, { void: true });
-      else if (STATS.indexOf(p.stat) >= 0) update('Props', p.id, { actual: 0 }); // played but no stat line: 0
+      else if (STATS.concat(RETIRED_STATS).indexOf(p.stat) >= 0) update('Props', p.id, { actual: 0 }); // played but no stat line: 0
       return;
     }
     update('Props', p.id, { actual: v });

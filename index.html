@@ -211,7 +211,8 @@ const PROFILES={
   evan:   {color:'#ffd21f',ink:'#1a1a1a',board:'#00393f'}};
 const HOUSE=Object.keys(PROFILES).map(k=>k[0].toUpperCase()+k.slice(1)); // the house: added automatically
 const DEF={color:'#ffcc00',ink:'#1a1a1a',board:'#0f5132'};
-const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Passing TDs','Touchdowns','Rush + rec yards'];
+const STATS=['Passing yards','Rushing yards','Receiving yards','Receptions','Rush + rec yards'];
+const RETIRED_STATS=['Touchdowns','Passing TDs']; // no longer offered; bets already placed still show and settle
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const S={games:[],props:[],bets:[],players:[],weeks:{},week:'',me:LS.get('hb-me')||null,pin:LS.get('hb-pin'),cpin:LS.get('hb-cpin'),commish:false,tab:'games',status:'loading',slip:null,deferred:false,busy:false};
 const odds=o=>o>0?'+'+o:String(o);
@@ -362,7 +363,7 @@ function panelGames(){
 }
 function panelProps(){
   if(!S.me)return pickMe();
-  const blocks=gamesOf(wk()).map(g=>{const ps=S.props.filter(p=>p.game===g.id);if(!ps.length)return'';const L=locked(g);
+  const blocks=gamesOf(wk()).map(g=>{const ps=S.props.filter(p=>p.game===g.id&&!RETIRED_STATS.includes(p.stat));if(!ps.length)return'';const L=locked(g);
     return `<article class="card"><div class="ghead"><span>${chip(g.away)} at ${chip(g.home)}</span><span>${L?(g.final?'<span class="done">Final</span>':'<span class="lock">Locked</span>'):esc(when(g.kickoff))}</span></div>
     ${ps.map(p=>{const h=has(p.actual);return `<div class="prop"><div><div class="who">${esc(p.player)} <span class="what">${esc(p.team)}</span></div><div class="what">${esc(p.stat)} · line ${esc(p.line)}${h?` · <span class="res">actual ${esc(p.actual)}</span>`:''}${p.void?' · void':''}</div></div>
       ${oddBtn('prop',p.id,'prop','over','Over','-110',L||h||p.void)}${oddBtn('prop',p.id,'prop','under','Under','-110',L||h||p.void)}</div>`}).join('')}</article>`}).join('');
